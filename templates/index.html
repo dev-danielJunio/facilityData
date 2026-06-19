@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Preenchimento de Clientes</title>
+<style>
+  :root{
+    --bg:#0f1117;--surface:#181c27;--surface2:#1e2332;--surface3:#252a3a;
+    --border:rgba(255,255,255,.07);--border2:rgba(255,255,255,.13);
+    --text:#e8eaf0;--muted:#7b82a0;--muted2:#555d7a;
+    --accent:#4f8ef7;--accent2:#3a7de8;
+    --green:#2dd98a;--green-bg:rgba(45,217,138,.10);
+    --amber:#f5a623;--amber-bg:rgba(245,166,35,.10);
+    --red:#f05252;--red-bg:rgba(240,82,82,.10);
+    --purple:#a78bfa;--purple-bg:rgba(167,139,250,.10);
+    --teal:#2dd4bf;--teal-bg:rgba(45,212,191,.10);--teal-border:rgba(45,212,191,.22);
+    --blue-bg:rgba(79,142,247,.10);--blue-border:rgba(79,142,247,.22);
+    --radius:10px;--radius-lg:16px;
+    --mono:'JetBrains Mono','Fira Mono',monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,'Segoe UI',sans-serif;font-size:14px;min-height:100vh}
+  .app{max-width:980px;margin:0 auto;padding:36px 24px 80px}
+
+  .logo{display:flex;align-items:center;gap:12px;margin-bottom:36px}
+  .logo-icon{width:36px;height:36px;background:var(--accent);border-radius:9px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .logo-icon svg{width:20px;height:20px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .logo h1{font-size:17px;font-weight:600;letter-spacing:-.3px}
+  .logo span{font-size:12px;color:var(--muted);display:block;margin-top:1px}
+
+  .drop-zone{border:1.5px dashed var(--border2);border-radius:var(--radius-lg);padding:52px 24px;text-align:center;cursor:pointer;transition:border-color .2s,background .2s;position:relative}
+  .drop-zone:hover,.drop-zone.drag{border-color:var(--accent);background:var(--blue-bg)}
+  .drop-zone input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+  .drop-icon{width:48px;height:48px;background:var(--surface2);border-radius:12px;display:flex;align-items:center;justify-content:center;margin:0 auto 14px}
+  .drop-icon svg{width:24px;height:24px;stroke:var(--accent);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .drop-zone h2{font-size:15px;font-weight:500;margin-bottom:6px}
+  .ext-badge{display:inline-block;background:var(--surface2);border:1px solid var(--border2);border-radius:5px;padding:2px 7px;font-size:11px;color:var(--muted);margin:0 2px}
+
+  .stats{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:18px}
+  .stat{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:13px 14px}
+  .stat .lbl{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px}
+  .stat .val{font-size:24px;font-weight:600}
+  .stat.g .val{color:var(--green)}.stat.a .val{color:var(--amber)}.stat.r .val{color:var(--red)}.stat.p .val{color:var(--purple)}.stat.t .val{color:var(--teal)}
+
+  .section-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);margin-bottom:10px;margin-top:22px;display:flex;align-items:center;gap:8px}
+  .section-title::after{content:'';flex:1;height:1px;background:var(--border)}
+
+  .modo-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:18px}
+  .modo-card{border:1.5px solid var(--border2);border-radius:var(--radius);padding:14px 16px;cursor:pointer;transition:border-color .15s,background .15s;position:relative;user-select:none}
+  .modo-card:hover{border-color:var(--border2);background:var(--surface2)}
+  .modo-card.active-cnpj{border-color:var(--accent);background:var(--blue-bg)}
+  .modo-card.active-cep{border-color:var(--teal);background:var(--teal-bg)}
+  .modo-card.active-ambos{border-color:var(--purple);background:var(--purple-bg)}
+  .modo-card input{position:absolute;opacity:0;width:0;height:0}
+  .modo-icon{font-size:22px;margin-bottom:8px}
+  .modo-label{font-size:13px;font-weight:600;margin-bottom:3px}
+  .modo-desc{font-size:11.5px;color:var(--muted);line-height:1.5}
+  .modo-tag{font-size:10px;padding:2px 7px;border-radius:99px;font-weight:600;margin-top:8px;display:inline-block}
+  .tag-cnpj{background:var(--blue-bg);color:var(--accent)}
+  .tag-cep{background:var(--teal-bg);color:var(--teal)}
+  .tag-ambos{background:var(--purple-bg);color:var(--purple)}
+
+  .panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:16px}
+  .panel-head{padding:11px 16px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+  .panel-head-title{font-size:13px;font-weight:500;display:flex;align-items:center;gap:8px}
+  .panel-head-actions{display:flex;gap:6px}
+  .panel-tag{font-size:10px;padding:2px 8px;border-radius:99px;font-weight:600}
+  .ptag-cnpj{background:var(--blue-bg);color:var(--accent);border:1px solid var(--blue-border)}
+  .ptag-cep{background:var(--teal-bg);color:var(--teal);border:1px solid var(--teal-border)}
+
+  .campo-grupo{border-bottom:1px solid var(--border)}
+  .campo-grupo:last-child{border-bottom:none}
+  .grupo-title{padding:7px 16px 5px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--muted2);background:var(--surface2)}
+  .campo-row{display:flex;align-items:flex-start;gap:10px;padding:9px 16px;cursor:pointer;transition:background .1s;border-bottom:1px solid var(--border)}
+  .campo-row:last-child{border-bottom:none}
+  .campo-row:hover:not(.disabled){background:var(--surface2)}
+  .campo-row.disabled{opacity:.4;cursor:default}
+  .campo-row input[type=checkbox]{width:15px;height:15px;accent-color:var(--accent);flex-shrink:0;margin-top:2px;cursor:pointer}
+  .campo-row.cep-row input[type=checkbox]{accent-color:var(--teal)}
+  .campo-info{flex:1;min-width:0}
+  .campo-name{font-size:13px}
+  .campo-nota{font-size:11px;color:var(--muted);margin-top:2px}
+  .campo-right{display:flex;align-items:center;gap:8px;flex-shrink:0}
+  .campo-vazio{font-size:11px;color:var(--amber);font-family:var(--mono)}
+  .campo-vazio.zero{color:var(--muted2)}
+  .cob-pill{font-size:10px;padding:2px 7px;border-radius:99px;font-weight:600;white-space:nowrap}
+  .cob-alta{background:var(--green-bg);color:var(--green)}
+  .cob-media{background:var(--amber-bg);color:var(--amber)}
+  .cob-baixa{background:var(--red-bg);color:var(--red)}
+  .sel-btn{font-size:12px;color:var(--accent);background:none;border:none;cursor:pointer;padding:3px 8px;border-radius:5px;white-space:nowrap}
+  .sel-btn:hover{background:var(--blue-bg)}
+  .sel-btn.teal{color:var(--teal)}
+  .sel-btn.teal:hover{background:var(--teal-bg)}
+
+  .col-detected{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .col-label{font-size:11px;color:var(--muted)}
+  .col-badge{border-radius:6px;padding:3px 10px;font-size:12px;font-family:var(--mono)}
+  .col-badge.cnpj{background:var(--blue-bg);border:1px solid var(--blue-border);color:var(--accent)}
+  .col-badge.cep{background:var(--teal-bg);border:1px solid var(--teal-border);color:var(--teal)}
+  .col-badge.nenhum{background:var(--red-bg);border:1px solid var(--red-bg);color:var(--red)}
+
+  .org-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+  .org-row{display:flex;align-items:flex-start;gap:10px;padding:10px 16px;border-bottom:1px solid var(--border);cursor:pointer;transition:background .1s}
+  .org-row:last-child{border-bottom:none}
+  .org-row:hover{background:var(--surface2)}
+  .org-row input{width:15px;height:15px;accent-color:var(--purple);flex-shrink:0;margin-top:2px;cursor:pointer}
+  .org-info{flex:1}
+  .org-name{font-size:13px;font-weight:500}
+  .org-desc{font-size:11px;color:var(--muted);margin-top:2px}
+  .org-badge{font-size:10px;padding:1px 6px;border-radius:4px;background:var(--purple-bg);color:var(--purple);font-weight:600;flex-shrink:0;margin-top:2px}
+  .org-alert{background:var(--amber-bg);border-top:1px solid var(--border);padding:10px 16px;font-size:12px;color:var(--amber);display:none}
+
+  .config{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:13px 18px;margin-bottom:18px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  .config label{font-size:12px;color:var(--muted)}
+  .field{display:flex;align-items:center;gap:8px}
+  input[type=range]{width:100px;accent-color:var(--accent)}
+  .val-badge{font-size:13px;font-weight:600;min-width:12px}
+  .vdivider{width:1px;height:28px;background:var(--border2);flex-shrink:0}
+
+  .btn{display:inline-flex;align-items:center;gap:7px;padding:9px 18px;border-radius:var(--radius);font-size:13px;font-weight:500;cursor:pointer;border:none;transition:opacity .15s,transform .1s;white-space:nowrap}
+  .btn:active{transform:scale(.97)}
+  .btn-primary{background:var(--accent);color:#fff}
+  .btn-primary:hover{background:var(--accent2)}
+  .btn-primary:disabled{opacity:.3;cursor:not-allowed;transform:none}
+  .btn-ghost{background:var(--surface2);color:var(--text);border:1px solid var(--border2)}
+  .btn-ghost:hover{background:var(--surface3)}
+  .btn-green{background:var(--green);color:#0a1a10;font-weight:600}
+  .btn-green:hover{opacity:.88}
+  .actions{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px;align-items:center}
+
+  .progress-wrap{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px 20px;margin-bottom:14px;display:none}
+  .progress-header{display:flex;justify-content:space-between;margin-bottom:10px}
+  .progress-title{font-size:14px;font-weight:500}
+  .progress-pct{font-size:22px;font-weight:700;color:var(--accent);font-family:var(--mono)}
+  .bar-track{background:var(--surface2);border-radius:99px;height:5px;overflow:hidden;margin-bottom:4px}
+  .bar-fill{height:100%;border-radius:99px;background:var(--accent);transition:width .35s ease;width:0%}
+  .bar-fill.done{background:var(--green)}
+  .bar-label{font-size:11px;color:var(--muted);margin-bottom:14px}
+  .progress-stats{display:flex;gap:20px;flex-wrap:wrap}
+  .p-stat .n{font-size:17px;font-weight:600;display:block;margin-bottom:1px}
+  .p-stat .l{font-size:11px;color:var(--muted)}
+  .p-stat.g .n{color:var(--green)}.p-stat.r .n{color:var(--red)}.p-stat.a .n{color:var(--amber)}.p-stat.t .n{color:var(--teal)}
+  .progress-divider{width:1px;background:var(--border2);margin:0 4px}
+
+  .org-summary{display:none;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+  .org-item{background:var(--surface2);border:1px solid var(--border2);border-radius:7px;padding:6px 12px;font-size:12px;display:flex;align-items:center;gap:7px}
+  .org-item span{color:var(--muted)}
+
+  .log-wrap{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:14px;display:none}
+  .log-head{padding:9px 14px;border-bottom:1px solid var(--border);font-size:11px;color:var(--muted);display:flex;justify-content:space-between}
+  .log-body{font-family:var(--mono);font-size:11.5px;padding:10px 14px;max-height:180px;overflow-y:auto;line-height:1.8}
+  .log-body .ok{color:var(--green)}.log-body .err{color:var(--red)}.log-body .warn{color:var(--amber)}.log-body .info{color:var(--muted)}.log-body .org{color:var(--purple)}.log-body .cep{color:var(--teal)}
+
+  .alert{border-radius:var(--radius);padding:12px 16px;font-size:13px;margin-bottom:14px;display:none}
+  .alert-err{background:var(--red-bg);color:var(--red);border:1px solid rgba(240,82,82,.2)}
+  .alert-ok{background:var(--green-bg);color:var(--green);border:1px solid rgba(45,217,138,.2)}
+
+  .table-wrap{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-top:6px;display:none}
+  .table-head-bar{padding:10px 16px;border-bottom:1px solid var(--border);font-size:12px;color:var(--muted);display:flex;justify-content:space-between}
+  .tbl-scroll{overflow-x:auto}
+  table{width:100%;border-collapse:collapse}
+  th{padding:8px 13px;font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;text-align:left;background:var(--surface2);border-bottom:1px solid var(--border);white-space:nowrap}
+  th.col-cnpj{color:var(--accent)}th.col-cep{color:var(--teal)}
+  td{padding:8px 13px;border-bottom:1px solid var(--border);font-size:12.5px;white-space:nowrap;max-width:170px;overflow:hidden;text-overflow:ellipsis}
+  tr:last-child td{border-bottom:none}
+  tr:hover td{background:rgba(255,255,255,.02)}
+  td.empty{color:var(--muted2);font-style:italic}
+  .pill{display:inline-block;border-radius:5px;padding:2px 8px;font-size:10.5px;font-weight:600}
+  .pill-ok{background:var(--green-bg);color:var(--green)}
+  .pill-warn{background:var(--amber-bg);color:var(--amber)}
+  .pill-err{background:var(--red-bg);color:var(--red)}
+
+  @media(max-width:640px){
+    .stats{grid-template-columns:repeat(2,1fr)}
+    .modo-grid{grid-template-columns:1fr}
+    .config{flex-direction:column;align-items:flex-start}
+    .org-grid{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="logo">
+    <div class="logo-icon">
+      <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+    </div>
+    <div>
+      <h1>Preenchimento de Clientes</h1>
+      <span>Consulta por CNPJ/CPF e/ou CEP — preenche e organiza automaticamente</span>
+    </div>
+  </div>
+
+  <div class="alert alert-err" id="alert-err"></div>
+
+  <!-- UPLOAD -->
+  <div id="section-upload">
+    <div class="drop-zone" id="drop-zone">
+      <input type="file" id="file-input" accept=".xlsx,.xls,.csv">
+      <div class="drop-icon">
+        <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      </div>
+      <h2>Arraste sua planilha aqui</h2>
+      <p style="margin-top:5px">ou clique para selecionar</p>
+      <p style="margin-top:10px"><span class="ext-badge">.xlsx</span><span class="ext-badge">.xls</span><span class="ext-badge">.csv</span></p>
+    </div>
+  </div>
+
+  <!-- PRONTO -->
+  <div id="section-ready" style="display:none">
+
+    <div class="stats" id="stats-grid"></div>
+
+    <div class="section-title">Colunas detectadas</div>
+    <div class="config" style="margin-bottom:18px">
+      <div class="col-detected">
+        <span class="col-label">Documento (CNPJ/CPF)</span>
+        <span class="col-badge cnpj" id="col-doc-badge">—</span>
+      </div>
+      <div class="vdivider"></div>
+      <div class="col-detected">
+        <span class="col-label">CEP principal</span>
+        <span class="col-badge cep" id="col-cep-badge">—</span>
+      </div>
+    </div>
+
+    <div class="section-title">Modo de busca</div>
+    <div class="modo-grid" id="modo-grid">
+      <label class="modo-card active-cnpj" onclick="setModo('cnpj',this)">
+        <input type="radio" name="modo" value="cnpj" checked>
+        <div class="modo-icon">🔢</div>
+        <div class="modo-label">Buscar por CNPJ / CPF</div>
+        <div class="modo-desc">Consulta dados cadastrais, nome, endereço, email e mais usando o número do documento</div>
+        <span class="modo-tag tag-cnpj">CNPJ · CPF</span>
+      </label>
+      <label class="modo-card" onclick="setModo('cep',this)">
+        <input type="radio" name="modo" value="cep">
+        <div class="modo-icon">📮</div>
+        <div class="modo-label">Buscar por CEP</div>
+        <div class="modo-desc">Preenche logradouro, bairro, cidade e estado a partir do CEP — funciona para CPFs também</div>
+        <span class="modo-tag tag-cep">Endereço</span>
+      </label>
+      <label class="modo-card" onclick="setModo('ambos',this)">
+        <input type="radio" name="modo" value="ambos">
+        <div class="modo-icon">⚡</div>
+        <div class="modo-label">Buscar por ambos</div>
+        <div class="modo-desc">Consulta CNPJ/CPF e CEP em sequência — máximo de dados preenchidos em uma só passada</div>
+        <span class="modo-tag tag-ambos">Completo</span>
+      </label>
+    </div>
+
+    <div id="bloco-cnpj">
+      <div class="section-title">Campos para preencher via CNPJ / CPF</div>
+      <div class="panel">
+        <div class="panel-head">
+          <span class="panel-head-title"><span class="panel-tag ptag-cnpj">CNPJ/CPF</span> <span id="cnpj-sel-count">0 selecionados</span></span>
+          <div class="panel-head-actions">
+            <button class="sel-btn" onclick="selecionarCnpj()">Marcar todos</button>
+            <button class="sel-btn" onclick="deselecionarCnpj()">Desmarcar</button>
+            <button class="sel-btn" onclick="selecionarCnpjAlta()">Só cobertura alta</button>
+          </div>
+        </div>
+        <div id="campos-cnpj-lista"></div>
+      </div>
+    </div>
+
+    <div id="bloco-cep" style="display:none">
+      <div class="section-title">Campos para preencher via CEP</div>
+      <div class="panel">
+        <div class="panel-head">
+          <span class="panel-head-title"><span class="panel-tag ptag-cep">CEP</span> <span id="cep-sel-count">0 selecionados</span></span>
+          <div class="panel-head-actions">
+            <button class="sel-btn teal" onclick="selecionarCep()">Marcar todos</button>
+            <button class="sel-btn teal" onclick="deselecionarCep()">Desmarcar</button>
+          </div>
+        </div>
+        <div id="campos-cep-lista"></div>
+      </div>
+    </div>
+
+    <div class="section-title">Organização e limpeza</div>
+    <div class="panel">
+      <div class="panel-head">
+        <span class="panel-head-title">Aplicar automaticamente antes e após o preenchimento</span>
+        <div class="panel-head-actions">
+          <button class="sel-btn" onclick="marcarOrg(true)">Marcar todos</button>
+          <button class="sel-btn" onclick="marcarOrg(false)">Desmarcar</button>
+        </div>
+      </div>
+      <div class="org-grid" id="org-opcoes"></div>
+      <div class="org-alert" id="org-alerta-dup">⚠ Serão mantidas apenas as ocorrências com mais dados preenchidos.</div>
+    </div>
+
+    <!-- Config: workers slider — default 6, max 12 -->
+    <div class="config">
+      <div class="field">
+        <label>Velocidade</label>
+        <input type="range" id="workers-slider" min="1" max="12" value="6"
+               oninput="document.getElementById('workers-val').textContent=this.value">
+        <span class="val-badge" id="workers-val">6</span>
+        <span style="font-size:11px;color:var(--muted)">workers</span>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="btn btn-primary" id="btn-start" onclick="startProcess()" disabled>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap:round" stroke-linejoin="round"><polyline points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+        Preencher e organizar
+      </button>
+      <button class="btn btn-ghost" onclick="resetApp()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.9"/></svg>
+        Nova planilha
+      </button>
+    </div>
+
+    <!-- Progresso -->
+    <div class="progress-wrap" id="progress-wrap">
+      <div class="progress-header">
+        <span class="progress-title" id="progress-title">Processando...</span>
+        <span class="progress-pct" id="progress-pct">0%</span>
+      </div>
+      <div class="bar-track"><div class="bar-fill" id="bar-fill"></div></div>
+      <div class="bar-label" id="bar-label"></div>
+      <div class="progress-stats">
+        <div class="p-stat g"><span class="n" id="ps-ok-cnpj">0</span><span class="l">CNPJ ok</span></div>
+        <div class="p-stat r"><span class="n" id="ps-fail-cnpj">0</span><span class="l">CNPJ falha</span></div>
+        <div class="p-stat a"><span class="n" id="ps-inv-cnpj">0</span><span class="l">CNPJ inválido</span></div>
+        <div class="progress-divider" id="cep-divider" style="display:none"></div>
+        <div class="p-stat t" id="ps-cep-ok-wrap" style="display:none"><span class="n" id="ps-ok-cep">0</span><span class="l">CEP ok</span></div>
+        <div class="p-stat r" id="ps-cep-fail-wrap" style="display:none"><span class="n" id="ps-fail-cep">0</span><span class="l">CEP falha</span></div>
+      </div>
+    </div>
+
+    <div class="org-summary" id="org-summary"></div>
+
+    <div class="log-wrap" id="log-wrap">
+      <div class="log-head"><span>Log de execução</span><span id="log-count" style="font-family:var(--mono)">0 eventos</span></div>
+      <div class="log-body" id="log-body"></div>
+    </div>
+
+    <div class="alert alert-ok" id="alert-done"></div>
+    <div class="actions" id="download-actions" style="display:none">
+      <button class="btn btn-green" id="btn-download">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Baixar planilha preenchida
+      </button>
+      <button class="btn btn-ghost" onclick="resetApp()">Processar outra planilha</button>
+    </div>
+
+    <div class="table-wrap" id="table-wrap">
+      <div class="table-head-bar">
+        <span>Pré-visualização <span style="color:var(--accent)" id="preview-count"></span></span>
+        <span style="color:var(--muted)">colunas mapeáveis destacadas</span>
+      </div>
+      <div class="tbl-scroll"><table><thead id="t-head"></thead><tbody id="t-body"></tbody></table></div>
+    </div>
+
+  </div><!-- /section-ready -->
+</div>
+
+<script>
+let S = {tmp_path:'',col_doc:'',col_cep:'',cols:[],preview:[],cols_cnpj_disp:[],cols_cep_disp:[],vazios_por_campo:{},logCount:0,jobId:'',modo:'cnpj'};
+let camposInfo = {cnpj:{},cep:{}};
+
+const ORG_OPCOES = [
+  {key:'remover_linhas_vazias', label:'Remover linhas completamente vazias',          desc:'Exclui linhas onde todas as células estão em branco', badge:'Limpeza', default:true},
+  {key:'remover_sem_documento',  label:'Remover linhas sem CNPJ/CPF',                     desc:'Remove linhas que não possuem nenhum documento válido', badge:'Limpeza', default:true},
+  {key:'remover_duplicatas',    label:'Remover documentos duplicados',                desc:'Mantém a ocorrência com mais campos preenchidos', badge:'Deduplicação', default:true},
+  {key:'padronizar_texto',      label:'Padronizar texto',                             desc:'Remove espaços duplos e no início/fim', badge:'Formatação', default:true},
+  {key:'formatar_cep',          label:'Formatar CEP (00000-000)',                     desc:'Aplica máscara nos campos de CEP', badge:'Formatação', default:true},
+  {key:'formatar_cnpj',         label:'Formatar CNPJ/CPF com máscara',               desc:'CNPJ → 00.000.000/0001-00  ·  CPF → 000.000.000-00', badge:'Formatação', default:true},
+  {key:'padronizar_uf',         label:'UF em maiúsculas',                             desc:'Garante sigla maiúscula nos campos de estado', badge:'Formatação', default:true},
+  {key:'ordenar',               label:'Ordenar: completos primeiro',                  desc:'Coloca CNPJs válidos e com mais dados no topo', badge:'Ordenação', default:true},
+];
+
+fetch('/campos_info').then(r=>r.json()).then(d=>{camposInfo=d;});
+
+const dropZone=document.getElementById('drop-zone'), fileInput=document.getElementById('file-input');
+dropZone.addEventListener('dragover',e=>{e.preventDefault();dropZone.classList.add('drag')});
+dropZone.addEventListener('dragleave',()=>dropZone.classList.remove('drag'));
+dropZone.addEventListener('drop',e=>{e.preventDefault();dropZone.classList.remove('drag');if(e.dataTransfer.files[0])handleFile(e.dataTransfer.files[0])});
+fileInput.addEventListener('change',e=>{if(e.target.files[0])handleFile(e.target.files[0])});
+
+function showErr(msg){const el=document.getElementById('alert-err');el.textContent='⚠ '+msg;el.style.display='block';setTimeout(()=>el.style.display='none',7000);}
+
+async function handleFile(file){
+  dropZone.querySelector('h2').textContent='⏳ Analisando...';
+  const fd=new FormData();fd.append('file',file);
+  try{
+    const res=await fetch('/upload',{method:'POST',body:fd});
+    const data=await res.json();
+    if(!res.ok){showErr(data.error||'Erro.');dropZone.querySelector('h2').textContent='Arraste sua planilha aqui';return;}
+    Object.assign(S,data);
+    showReady(data);
+  }catch(e){showErr('Erro ao conectar ao servidor.');dropZone.querySelector('h2').textContent='Arraste sua planilha aqui';}
+}
+
+function showReady(d){
+  document.getElementById('section-upload').style.display='none';
+  document.getElementById('section-ready').style.display='block';
+  document.getElementById('col-doc-badge').textContent=d.col_doc||'Não detectado';
+  document.getElementById('col-cep-badge').textContent=d.col_cep||'Não detectado';
+  if(!d.col_cep) document.getElementById('col-cep-badge').className='col-badge nenhum';
+
+  document.getElementById('stats-grid').innerHTML=`
+    <div class="stat"><div class="lbl">Total de registros</div><div class="val">${d.total}</div></div>
+    <div class="stat g"><div class="lbl">CNPJs válidos</div><div class="val">${d.validos}</div></div>
+    <div class="stat t"><div class="lbl">CEPs válidos</div><div class="val">${d.ceps_validos||0}</div></div>
+    <div class="stat r"><div class="lbl">Linhas vazias</div><div class="val">${d.linhas_vazias}</div></div>
+    <div class="stat p"><div class="lbl">Duplicados</div><div class="val">${d.duplicatas}</div></div>
+  `;
+
+  renderCamposCnpj(d.cols_cnpj_disp, d.vazios_por_campo);
+  renderCamposCep(d.cols_cep_disp, d.vazios_por_campo);
+  renderOrgOpcoes(d);
+  renderPreview(d.cols, d.preview, d.cols_cnpj_disp, d.cols_cep_disp);
+  setModo('cnpj', document.querySelector('.modo-card'));
+}
+
+function setModo(modo, clickedCard){
+  S.modo=modo;
+  document.querySelectorAll('.modo-card').forEach(c=>c.className='modo-card');
+  if(clickedCard) clickedCard.className=`modo-card active-${modo}`;
+  document.getElementById('bloco-cnpj').style.display=(modo==='cep')?'none':'block';
+  document.getElementById('bloco-cep').style.display=(modo==='cnpj')?'none':'block';
+  ['cep-divider','ps-cep-ok-wrap','ps-cep-fail-wrap'].forEach(id=>{
+    document.getElementById(id).style.display=(modo!=='cnpj')?'flex':'none';
+  });
+  atualizarBotao();
+}
+
+function renderCamposLista(containerId, colunas, vazios, infoMap, cbClass, countId){
+  const grupos={};
+  colunas.forEach(col=>{
+    const info=infoMap[col]||{};
+    const g=info.grupo||'Outros';
+    if(!grupos[g])grupos[g]=[];
+    grupos[g].push(col);
+  });
+  let html='';
+  for(const[grupo,cols]of Object.entries(grupos)){
+    html+=`<div class="campo-grupo"><div class="grupo-title">${grupo}</div>`;
+    cols.forEach(col=>{
+      const info=infoMap[col]||{};
+      const cob=info.cobertura||'alta';
+      const n=vazios[col]||0;
+      const cobLabel={alta:'Alta',media:'Média',baixa:'Baixa'}[cob];
+      const cobCls={alta:'cob-alta',media:'cob-media',baixa:'cob-baixa'}[cob];
+      const nota=info.nota?`<div class="campo-nota">${info.nota}</div>`:'';
+      const checked=(n>0&&cob!=='baixa')?'checked':'';
+      const disabled=n===0?'disabled':'';
+      html+=`
+        <label class="campo-row ${cbClass} ${n===0?'disabled':''}">
+          <input type="checkbox" class="${cbClass}-cb" value="${escAttr(col)}" ${checked} ${disabled} onchange="atualizarContagens()">
+          <div class="campo-info"><div class="campo-name">${escHtml(col)}</div>${nota}</div>
+          <div class="campo-right">
+            <span class="campo-vazio ${n===0?'zero':''}">${n>0?n+' vazios':'0 vazios'}</span>
+            <span class="cob-pill ${cobCls}">${cobLabel}</span>
+          </div>
+        </label>`;
+    });
+    html+='</div>';
+  }
+  document.getElementById(containerId).innerHTML=html||'<div style="padding:16px;color:var(--muted);font-size:13px">Nenhuma coluna mapeável encontrada na planilha.</div>';
+  atualizarContagens();
+}
+
+function renderCamposCnpj(cols,vazios){renderCamposLista('campos-cnpj-lista',cols,vazios,camposInfo.cnpj,'cnpj-campo','cnpj-sel-count');}
+function renderCamposCep(cols,vazios){renderCamposLista('campos-cep-lista',cols,vazios,camposInfo.cep,'cep-campo','cep-sel-count');}
+
+function atualizarContagens(){
+  const nc=document.querySelectorAll('.cnpj-campo-cb:checked').length;
+  const ncp=document.querySelectorAll('.cep-campo-cb:checked').length;
+  document.getElementById('cnpj-sel-count').textContent=`${nc} selecionado${nc!==1?'s':''}`;
+  document.getElementById('cep-sel-count').textContent=`${ncp} selecionado${ncp!==1?'s':''}`;
+  atualizarBotao();
+}
+
+function atualizarBotao(){
+  const nc=document.querySelectorAll('.cnpj-campo-cb:checked').length;
+  const ncp=document.querySelectorAll('.cep-campo-cb:checked').length;
+  const ok=(S.modo==='cnpj'&&nc>0)||(S.modo==='cep'&&ncp>0)||(S.modo==='ambos'&&(nc>0||ncp>0));
+  document.getElementById('btn-start').disabled=!ok;
+}
+
+function selecionarCnpj(){document.querySelectorAll('.cnpj-campo-cb:not(:disabled)').forEach(cb=>cb.checked=true);atualizarContagens();}
+function deselecionarCnpj(){document.querySelectorAll('.cnpj-campo-cb').forEach(cb=>cb.checked=false);atualizarContagens();}
+function selecionarCnpjAlta(){
+  document.querySelectorAll('.cnpj-campo-cb').forEach(cb=>{
+    const info=camposInfo.cnpj[cb.value]||{};
+    cb.checked=!cb.disabled&&info.cobertura==='alta';
+  });atualizarContagens();
+}
+function selecionarCep(){document.querySelectorAll('.cep-campo-cb:not(:disabled)').forEach(cb=>cb.checked=true);atualizarContagens();}
+function deselecionarCep(){document.querySelectorAll('.cep-campo-cb').forEach(cb=>cb.checked=false);atualizarContagens();}
+
+function getCamposCnpj(){return[...document.querySelectorAll('.cnpj-campo-cb:checked')].map(cb=>cb.value);}
+function getCamposCep(){return[...document.querySelectorAll('.cep-campo-cb:checked')].map(cb=>cb.value);}
+
+function renderOrgOpcoes(){
+  document.getElementById('org-opcoes').innerHTML=ORG_OPCOES.map(op=>`
+    <label class="org-row">
+      <input type="checkbox" id="org-${op.key}" ${op.default?'checked':''} onchange="orgChange('${op.key}')">
+      <div class="org-info"><div class="org-name">${op.label}</div><div class="org-desc">${op.desc}</div></div>
+      <span class="org-badge">${op.badge}</span>
+    </label>`).join('');
+}
+function orgChange(key){
+  if(key==='remover_duplicatas'){
+    const cb=document.getElementById('org-remover_duplicatas');
+    document.getElementById('org-alerta-dup').style.display=cb&&cb.checked?'block':'none';
+  }
+}
+function marcarOrg(v){document.querySelectorAll('#org-opcoes input').forEach(cb=>cb.checked=v);orgChange('remover_duplicatas');}
+function getOpcoesOrg(){const o={};ORG_OPCOES.forEach(op=>{const cb=document.getElementById(`org-${op.key}`);o[op.key]=cb?cb.checked:op.default});return o;}
+
+function renderPreview(cols,rows,mapCnpj,mapCep){
+  const visCols=cols.slice(0,7);
+  const allMapped=[...new Set([...mapCnpj,...mapCep])];
+  document.getElementById('t-head').innerHTML='<tr>'+visCols.map(c=>{
+    const isCnpj=mapCnpj.includes(c),isCep=mapCep.includes(c)&&!mapCnpj.includes(c);
+    return`<th class="${isCnpj?'col-cnpj':isCep?'col-cep':''}">${escHtml(c)}</th>`;
+  }).join('')+'<th>Status</th></tr>';
+  document.getElementById('t-body').innerHTML=rows.map(row=>{
+    const cnpj=(row[S.col_doc]||'').replace(/\D/g,'').padStart(14,'0');
+    const inv=!cnpj||cnpj.length<14||new Set(cnpj).size===1;
+    const vazios=allMapped.filter(c=>!row[c]||!String(row[c]).trim()).length;
+    const pill=inv?'<span class="pill pill-err">Doc inválido</span>':vazios>0?`<span class="pill pill-warn">${vazios} vazio(s)</span>`:'<span class="pill pill-ok">Completo</span>';
+    const cells=visCols.map(c=>{const v=row[c]||'';const empty=allMapped.includes(c)&&!String(v).trim();return`<td class="${empty?'empty':''}">${empty?'—':escHtml(String(v).slice(0,28))}</td>`;});
+    return`<tr>${cells.join('')}<td>${pill}</td></tr>`;
+  }).join('');
+  document.getElementById('preview-count').textContent=`(${rows.length} de ${S.total})`;
+  document.getElementById('table-wrap').style.display='block';
+}
+
+async function startProcess(){
+  const campos_cnpj=getCamposCnpj(), campos_cep=getCamposCep();
+  document.getElementById('btn-start').disabled=true;
+  document.getElementById('progress-wrap').style.display='block';
+  document.getElementById('log-wrap').style.display='block';
+  document.getElementById('org-summary').style.display='none';
+  document.getElementById('org-summary').innerHTML='';
+  document.getElementById('download-actions').style.display='none';
+  document.getElementById('alert-done').style.display='none';
+  document.getElementById('log-body').innerHTML='';
+  S.logCount=0;
+
+  const res=await fetch('/process',{
+    method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({
+      tmp_path:S.tmp_path, col_doc:S.col_doc, col_cep:S.col_cep,
+      workers:parseInt(document.getElementById('workers-slider').value),
+      modo:S.modo, campos_cnpj, campos_cep,
+      opcoes_org:getOpcoesOrg()
+    })
+  });
+  const data=await res.json();
+  if(!res.ok){showErr(data.error||'Erro.');document.getElementById('btn-start').disabled=false;return;}
+  S.jobId=data.job_id;
+  listenStream(data.job_id);
+}
+
+function listenStream(jobId){
+  const es=new EventSource(`/stream/${jobId}`);
+  let totalCnpj=0, totalCep=0, doneCnpj=0, doneCep=0;
+
+  function calcPct(){
+    const tot=totalCnpj+totalCep, done=doneCnpj+doneCep;
+    return tot>0?Math.round(done/tot*100):0;
+  }
+
+  es.addEventListener('stage',e=>{const d=JSON.parse(e.data);document.getElementById('progress-title').textContent=d.msg;addLog('info','▶ '+d.msg);});
+
+  es.addEventListener('org_done',e=>{
+    const d=JSON.parse(e.data);
+    const itens=[];
+    if(d.linhas_vazias_removidas>0) itens.push(`🗑 ${d.linhas_vazias_removidas} linhas vazias`);
+    if(d.sem_documento_removidos>0) itens.push(`🧹 ${d.sem_documento_removidos} sem documento`);
+    if(d.duplicatas_removidas>0) itens.push(`📋 ${d.duplicatas_removidas} duplicatas`);
+    if(d.texto_padronizado) itens.push('✏️ Texto padronizado');
+    if(d.colunas_cep_formatadas>0) itens.push('📮 CEPs formatados');
+    if(d.cnpj_formatado) itens.push('🔢 Docs formatados');
+    if(d.uf_maiusculas) itens.push('🗺 UFs maiúsculas');
+    if(d.ordenado) itens.push('📊 Ordenado');
+    if(itens.length){
+      const sum=document.getElementById('org-summary');
+      sum.style.display='flex';
+      sum.innerHTML=itens.map(t=>`<div class="org-item"><span>${t}</span></div>`).join('');
+    }
+    addLog('org',`✓ Org: ${d.total_antes}→${d.total_depois} linhas`);
+  });
+
+  es.addEventListener('start_cnpj',e=>{
+    const d=JSON.parse(e.data);totalCnpj=d.total;
+    document.getElementById('ps-inv-cnpj').textContent=d.invalidos;
+    addLog('info',`CNPJ: consultando ${d.total} registro(s) · ${d.invalidos} inválidos ignorados`);
+    document.getElementById('bar-label').textContent='Consultando CNPJs/CPFs...';
+  });
+
+  es.addEventListener('start_cep',e=>{
+    const d=JSON.parse(e.data);totalCep=d.total;
+    addLog('cep',`CEP: consultando ${d.total} registro(s) · ${d.invalidos} inválidos ignorados`);
+    document.getElementById('bar-label').textContent='Consultando CEPs...';
+  });
+
+  es.addEventListener('progress',e=>{
+    const d=JSON.parse(e.data);
+    if(d.tipo==='cnpj'){
+      doneCnpj=d.done;
+      document.getElementById('ps-ok-cnpj').textContent=d.ok;
+      document.getElementById('ps-fail-cnpj').textContent=d.falhas;
+      const isOk=d.status&&!['FALHA','NAO_ENCONTRADO','INVALIDO','VAZIO'].includes(d.status);
+      addLog(isOk?'ok':d.status==='NAO_ENCONTRADO'?'warn':'err',
+        `[CNPJ ${d.done}/${d.total}] ${d.ref} (${d.status})${d.filled.length?' → '+d.filled.join(', '):''}`)
+    } else {
+      doneCep=d.done;
+      document.getElementById('ps-ok-cep').textContent=d.ok;
+      document.getElementById('ps-fail-cep').textContent=d.falhas;
+      const isOk=d.status&&!['FALHA','NAO_ENCONTRADO','CEP_INVALIDO','VAZIO'].includes(d.status);
+      addLog(isOk?'cep':'warn',
+        `[CEP ${d.done}/${d.total}] ${d.ref} (${d.status})${d.filled.length?' → '+d.filled.join(', '):''}`)
+    }
+    const pct=calcPct();
+    document.getElementById('bar-fill').style.width=pct+'%';
+    document.getElementById('progress-pct').textContent=pct+'%';
+  });
+
+  es.addEventListener('done',e=>{
+    const d=JSON.parse(e.data);es.close();
+    document.getElementById('bar-fill').style.width='100%';
+    document.getElementById('bar-fill').classList.add('done');
+    document.getElementById('progress-pct').textContent='100%';
+    document.getElementById('progress-title').textContent='✓ Concluído!';
+    document.getElementById('bar-label').textContent='';
+    addLog('ok',`Finalizado — CNPJ: ${d.ok_cnpj} ok · ${d.falhas_cnpj} falhas | CEP: ${d.ok_cep} ok · ${d.falhas_cep} falhas`);
+    const alertDone=document.getElementById('alert-done');
+    alertDone.textContent=`✓ Pronto! CNPJ: ${d.ok_cnpj} consultados · CEP: ${d.ok_cep} consultados. Planilha organizada e pronta.`;
+    alertDone.style.display='block';
+    document.getElementById('btn-download').onclick=()=>window.location=`/download/${d.job_id}`;
+    document.getElementById('download-actions').style.display='flex';
+    document.getElementById('btn-start').disabled=false;
+  });
+
+  es.addEventListener('error',()=>{es.close();showErr('Erro na conexão.');document.getElementById('btn-start').disabled=false;});
+}
+
+function addLog(cls,msg){
+  const b=document.getElementById('log-body');
+  b.innerHTML+=`<div class="${cls}">${escHtml(msg)}</div>`;
+  b.scrollTop=b.scrollHeight;
+  S.logCount++;
+  document.getElementById('log-count').textContent=`${S.logCount} eventos`;
+}
+
+function resetApp(){
+  S={tmp_path:'',col_doc:'',col_cep:'',cols:[],preview:[],cols_cnpj_disp:[],cols_cep_disp:[],vazios_por_campo:{},logCount:0,jobId:'',modo:'cnpj'};
+  document.getElementById('section-upload').style.display='block';
+  document.getElementById('section-ready').style.display='none';
+  document.getElementById('bar-fill').style.width='0%';
+  document.getElementById('bar-fill').classList.remove('done');
+  document.getElementById('log-body').innerHTML='';
+  document.getElementById('org-summary').style.display='none';
+  document.getElementById('drop-zone').querySelector('h2').textContent='Arraste sua planilha aqui';
+  document.getElementById('file-input').value='';
+  document.getElementById('btn-start').disabled=false;
+  ['progress-wrap','log-wrap','table-wrap','download-actions','alert-done'].forEach(id=>{
+    const el=document.getElementById(id); if(el)el.style.display='none';
+  });
+}
+
+function escHtml(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function escAttr(s){return String(s).replace(/"/g,'&quot;');}
+</script>
+</body>
+</html>
